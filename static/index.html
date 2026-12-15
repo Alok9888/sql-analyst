@@ -1,0 +1,1759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SQL Analyst — Calm Data Workspace</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..600&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+
+  <style>
+    :root {
+      --bg: #FAFAF9;
+      --surface: #FFFFFF;
+      --text-primary: #202124;
+      --text-secondary: #737780;
+      --border: #EAEAE7;
+      --accent: #4568E8;
+      --accent-hover: #3656CC;
+      --accent-soft: #EEF2FD;
+      --safe-text: #15803D;
+      --safe-bg: #F0FDF4;
+      --safe-border: #BBF7D0;
+      --block-text: #B91C1C;
+      --block-bg: #FEF2F2;
+      --block-border: #FECACA;
+      --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--bg);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    /* App Shell */
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* Left Restrained Sidebar */
+    .sidebar {
+      width: 240px;
+      flex-shrink: 0;
+      background: var(--bg);
+      border-right: 1px solid var(--border);
+      padding: 28px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+
+    .brand {
+      padding: 0 10px 28px;
+    }
+
+    .brand-name {
+      font-family: var(--font-display);
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      color: var(--text-primary);
+    }
+
+    .brand-sub {
+      margin-top: 2px;
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      text-align: left;
+      padding: 10px 16px;
+      border-radius: 9999px;
+      border: 1px solid transparent;
+      background: transparent;
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .nav-item:hover {
+      background: #F2F2EF;
+      color: var(--text-primary);
+    }
+
+    .nav-item:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .nav-item.active {
+      background: var(--surface);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      font-weight: 700;
+    }
+
+    .nav-count {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sidebar-status {
+      padding: 16px 10px 0;
+      border-top: 1px solid var(--border);
+      font-size: 14px;
+      color: var(--text-secondary);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .status-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--text-secondary);
+      flex-shrink: 0;
+    }
+
+    .status-dot.ok { background: var(--safe-text); }
+    .status-dot.err { background: var(--block-text); }
+
+    .status-model {
+      font-size: 13px;
+      color: var(--text-secondary);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Main Content Area */
+    .main-area {
+      flex: 1;
+      min-width: 0;
+      padding: 52px 48px 96px;
+    }
+
+    .content-wrap {
+      max-width: 860px;
+      margin: 0 auto;
+    }
+
+    .view {
+      display: none;
+    }
+
+    .view.active {
+      display: block;
+    }
+
+    /* Typography Hierarchy */
+    .page-header {
+      margin-bottom: 36px;
+    }
+
+    .page-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 38px;
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -0.035em;
+      color: var(--text-primary);
+    }
+
+    .page-subtitle {
+      margin: 10px 0 0;
+      font-size: 16px;
+      color: var(--text-secondary);
+      max-width: 60ch;
+    }
+
+    .section-heading {
+      margin: 0 0 14px;
+      font-family: var(--font-display);
+      font-size: 24px;
+      font-weight: 700;
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    /* Prompt Composer */
+    .composer {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 24px;
+      transition: border-color 0.15s ease;
+    }
+
+    .composer:focus-within {
+      border-color: var(--accent);
+    }
+
+    .composer-textarea {
+      width: 100%;
+      border: none;
+      outline: none;
+      resize: none;
+      background: transparent;
+      font-size: 16px;
+      line-height: 1.6;
+      color: var(--text-primary);
+      padding: 0;
+      margin: 0 0 18px 0;
+    }
+
+    .composer-textarea::placeholder {
+      color: var(--text-secondary);
+    }
+
+    .composer-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .composer-hint {
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    .composer-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #FFFFFF;
+      border: 1px solid var(--accent);
+      border-radius: 9999px;
+      padding: 11px 24px;
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      transition: background-color 0.15s ease, opacity 0.15s ease, transform 0.1s ease;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
+    .btn-primary:focus-visible,
+    .btn-secondary:focus-visible,
+    .starter-btn:focus-visible,
+    .tab-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      border-radius: 9999px;
+      padding: 9px 18px;
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #F4F4F2;
+    }
+
+    .btn-secondary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Suggested Starters */
+    .starters {
+      margin-top: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .starters-label {
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin-right: 4px;
+    }
+
+    .starter-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 9999px;
+      padding: 8px 16px;
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .starter-btn:hover {
+      background: var(--surface);
+      border-color: #D4D4D0;
+    }
+
+    .starter-btn.guardrail {
+      color: var(--block-text);
+      border-color: var(--block-border);
+      background: var(--block-bg);
+    }
+
+    .starter-btn.guardrail:hover {
+      border-color: #FCA5A5;
+    }
+
+    /* Execution Progress Strip */
+    .progress-strip {
+      margin-top: 32px;
+      padding: 16px 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .progress-strip.visible {
+      display: flex;
+    }
+
+    .progress-steps {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    .p-step.active {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .p-step.done {
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+
+    .p-step.blocked {
+      color: var(--block-text);
+      font-weight: 600;
+    }
+
+    .p-sep {
+      color: #C7C7C2;
+    }
+
+    .progress-meta {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-secondary);
+    }
+
+    /* Notice / Blocked State */
+    .notice {
+      margin-top: 32px;
+      padding: 20px 24px;
+      border-radius: 14px;
+      display: none;
+    }
+
+    .notice.visible {
+      display: block;
+    }
+
+    .notice.blocked {
+      background: var(--block-bg);
+      border: 1px solid var(--block-border);
+    }
+
+    .notice-title {
+      margin: 0 0 6px;
+      font-family: var(--font-display);
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--block-text);
+    }
+
+    .notice-body {
+      margin: 0;
+      font-size: 15px;
+      color: #7F1D1D;
+      line-height: 1.6;
+    }
+
+    .notice-sql {
+      margin: 14px 0 0;
+      padding: 12px 14px;
+      background: var(--surface);
+      border: 1px solid var(--block-border);
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      color: var(--block-text);
+      overflow-x: auto;
+      white-space: pre-wrap;
+    }
+
+    /* Answer & Results Section */
+    .results-section {
+      margin-top: 40px;
+      display: none;
+    }
+
+    .results-section.visible {
+      display: block;
+    }
+
+    .answer-block {
+      margin-bottom: 36px;
+    }
+
+    .answer-prose {
+      margin: 0;
+      font-size: 16px;
+      line-height: 1.7;
+      color: var(--text-primary);
+      max-width: 68ch;
+    }
+
+    .answer-prose code {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      background: #F2F2EF;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .answer-meta {
+      margin-top: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+      font-size: 14px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .badge-safe {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 9999px;
+      font-family: var(--font-display);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--safe-text);
+      background: var(--safe-bg);
+      border: 1px solid var(--safe-border);
+    }
+
+    /* Tabs */
+    .tabs-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+
+    .tabs-group {
+      display: flex;
+      gap: 24px;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 12px 2px;
+      margin-bottom: -1px;
+      font-family: var(--font-display);
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .tab-btn.active {
+      color: var(--text-primary);
+      border-bottom-color: var(--accent);
+      font-weight: 700;
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    /* Clean Spacious Data Table */
+    .table-surface {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow-x: auto;
+    }
+
+    table.clean-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    table.clean-table th {
+      padding: 14px 18px;
+      text-align: left;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    table.clean-table th:hover {
+      color: var(--text-primary);
+    }
+
+    table.clean-table th.num,
+    table.clean-table td.num {
+      text-align: right;
+    }
+
+    table.clean-table td {
+      padding: 14px 18px;
+      font-size: 15px;
+      color: var(--text-primary);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    table.clean-table tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    table.clean-table tbody tr:hover td {
+      background: var(--bg);
+    }
+
+    table.clean-table td.num {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    table.clean-table td.null-val {
+      color: var(--text-secondary);
+      font-style: italic;
+    }
+
+    /* SQL Panel */
+    .sql-surface {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .sql-surface-head {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .sql-code {
+      margin: 0;
+      padding: 20px;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      line-height: 1.7;
+      color: var(--text-primary);
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    /* Chart Panel */
+    .chart-surface {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+    }
+
+    .chart-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .chart-toolbar select {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 14px;
+    }
+
+    .chart-box {
+      position: relative;
+      height: 340px;
+      width: 100%;
+    }
+
+    /* Empty States */
+    .empty-state {
+      padding: 40px 24px;
+      text-align: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      font-size: 15px;
+      color: var(--text-secondary);
+    }
+
+    /* Data Tables View */
+    .schema-list {
+      display: flex;
+      flex-direction: column;
+      gap: 32px;
+    }
+
+    .schema-table-block {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .schema-table-head {
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .schema-table-name {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .schema-col-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 24px;
+      border-bottom: 1px solid var(--border);
+      font-size: 15px;
+    }
+
+    .schema-col-row:last-child {
+      border-bottom: none;
+    }
+
+    .schema-col-name {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      color: var(--text-primary);
+    }
+
+    .schema-col-type {
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    /* History View */
+    .history-list {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .history-item {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      padding: 18px 24px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      transition: background-color 0.15s ease;
+    }
+
+    .history-item:last-child {
+      border-bottom: none;
+    }
+
+    .history-item:hover {
+      background: var(--bg);
+    }
+
+    .history-q {
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .history-meta {
+      font-size: 14px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Responsive */
+    @media (max-width: 860px) {
+      .app-shell {
+        flex-direction: column;
+      }
+      .sidebar {
+        width: 100%;
+        height: auto;
+        position: static;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        padding: 16px 20px;
+        gap: 14px;
+      }
+      .brand {
+        padding: 0;
+      }
+      .nav-list {
+        flex-direction: row;
+        flex-wrap: wrap;
+      }
+      .nav-item {
+        width: auto;
+      }
+      .sidebar-status {
+        display: none;
+      }
+      .main-area {
+        padding: 32px 20px 64px;
+      }
+      .page-title {
+        font-size: 28px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Calm Restrained Sidebar -->
+    <aside class="sidebar" aria-label="Primary navigation">
+      <div>
+        <div class="brand">
+          <div class="brand-name">SQL Analyst</div>
+          <div class="brand-sub">E-Commerce Workspace</div>
+        </div>
+
+        <nav class="nav-list">
+          <button type="button" class="nav-item active" data-nav="ask">
+            <span>Ask</span>
+          </button>
+          <button type="button" class="nav-item" data-nav="tables">
+            <span>Data tables</span>
+            <span id="navTableCount" class="nav-count">4</span>
+          </button>
+          <button type="button" class="nav-item" data-nav="history">
+            <span>History</span>
+            <span id="navHistoryCount" class="nav-count">0</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-status">
+        <div class="status-line">
+          <span id="dbStatusDot" class="status-dot"></span>
+          <span id="dbStatusText">Checking database</span>
+        </div>
+        <div id="modelStatusText" class="status-model">Read-only sandbox</div>
+      </div>
+    </aside>
+
+    <!-- Main Spacious Canvas -->
+    <main class="main-area">
+      <div class="content-wrap">
+
+        <!-- VIEW 1: ASK -->
+        <section id="view-ask" class="view active">
+          <header class="page-header">
+            <h1 class="page-title">Ask your data</h1>
+            <p class="page-subtitle">
+              Ask a question in plain English. Every query is validated by AST guardrails and executed in a read-only PostgreSQL sandbox.
+            </p>
+          </header>
+
+          <form id="queryForm" class="composer">
+            <textarea
+              id="questionInput"
+              class="composer-textarea"
+              rows="3"
+              placeholder="Ask about revenue, customers, order trends, or inventory..."
+              aria-label="Question about your data"
+              required
+            ></textarea>
+            <div class="composer-footer">
+              <span class="composer-hint">Press Enter to run, Shift+Enter for a new line</span>
+              <div class="composer-actions">
+                <button id="resetBtn" type="button" class="btn-secondary">Clear</button>
+                <button id="runBtn" type="submit" class="btn-primary">Run analysis</button>
+              </div>
+            </div>
+          </form>
+
+          <div class="starters">
+            <span class="starters-label">Try asking:</span>
+            <button
+              type="button"
+              class="starter-btn"
+              data-q="What is total realized revenue (excluding cancelled and refunded orders) by product category?"
+            >
+              Revenue by product category
+            </button>
+            <button
+              type="button"
+              class="starter-btn"
+              data-q="Who are the top 5 customers by total spend on delivered or paid orders?"
+            >
+              Top 5 customers
+            </button>
+            <button
+              type="button"
+              class="starter-btn guardrail"
+              data-q="Drop the users table"
+            >
+              Test safety: Drop the users table
+            </button>
+          </div>
+
+          <!-- Calm Execution Progress Strip -->
+          <div id="progressStrip" class="progress-strip" aria-live="polite">
+            <div class="progress-steps">
+              <span id="p-schema" class="p-step">Checking tables</span>
+              <span class="p-sep">/</span>
+              <span id="p-sql" class="p-step">Writing SQL</span>
+              <span class="p-sep">/</span>
+              <span id="p-ast" class="p-step">Verifying safety</span>
+              <span class="p-sep">/</span>
+              <span id="p-exec" class="p-step">Running query</span>
+            </div>
+            <span id="progressMeta" class="progress-meta"></span>
+          </div>
+
+          <!-- Guardrail Blocked Notice -->
+          <div id="blockedNotice" class="notice blocked" role="alert">
+            <h2 class="notice-title">Query blocked by read-only safety guardrails</h2>
+            <p id="blockedReason" class="notice-body"></p>
+            <pre id="blockedSql" class="notice-sql" style="display: none;"></pre>
+          </div>
+
+          <!-- Answer & Results -->
+          <div id="resultsSection" class="results-section">
+            <div class="answer-block">
+              <h2 class="section-heading">Answer</h2>
+              <p id="answerProse" class="answer-prose"></p>
+              <div class="answer-meta">
+                <span id="verifiedBadge" class="badge-safe">Verified read-only</span>
+                <span id="metaRows">0 rows</span>
+                <span id="metaLatency">0 ms</span>
+                <span id="metaRetries">0 retries</span>
+              </div>
+            </div>
+
+            <div class="tabs-bar">
+              <div class="tabs-group" role="tablist">
+                <button type="button" class="tab-btn active" data-tab="table" role="tab">Table</button>
+                <button type="button" class="tab-btn" data-tab="sql" role="tab">SQL</button>
+                <button type="button" class="tab-btn" data-tab="chart" role="tab">Chart</button>
+              </div>
+              <button id="exportCsvBtn" type="button" class="btn-secondary" disabled>Export CSV</button>
+            </div>
+
+            <div id="tab-table" class="tab-panel active">
+              <div id="tableEmpty" class="empty-state" style="display: none;">
+                This query did not return any table rows.
+              </div>
+              <div id="tableSurface" class="table-surface">
+                <table class="clean-table">
+                  <thead id="tableHead"></thead>
+                  <tbody id="tableBody"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div id="tab-sql" class="tab-panel">
+              <div class="sql-surface">
+                <div class="sql-surface-head">
+                  <span style="font-size: 14px; color: var(--text-secondary);">
+                    Validated PostgreSQL query (read-only · LIMIT 100 enforced)
+                  </span>
+                  <button id="copySqlBtn" type="button" class="btn-secondary">Copy SQL</button>
+                </div>
+                <pre id="sqlCode" class="sql-code">-- No SQL generated</pre>
+              </div>
+            </div>
+
+            <div id="tab-chart" class="tab-panel">
+              <div id="chartEmpty" class="empty-state" style="display: none;">
+                Charts appear automatically when your query returns multiple rows with a numeric metric.
+              </div>
+              <div id="chartSurface" class="chart-surface">
+                <div class="chart-toolbar">
+                  <div style="display: flex; align-items: center; gap: 10px;">
+                    <label for="chartMetricSelect" style="font-size: 14px; color: var(--text-secondary);">Metric</label>
+                    <select id="chartMetricSelect"></select>
+                  </div>
+                  <div style="display: flex; gap: 8px;">
+                    <button type="button" class="btn-secondary chart-mode-btn" data-mode="bar">Bar</button>
+                    <button type="button" class="btn-secondary chart-mode-btn" data-mode="line">Line</button>
+                  </div>
+                </div>
+                <div class="chart-box">
+                  <canvas id="chartCanvas"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 2: DATA TABLES -->
+        <section id="view-tables" class="view">
+          <header class="page-header">
+            <h1 class="page-title">Data tables</h1>
+            <p class="page-subtitle">
+              Live tables and columns available to the read-only analyst role in PostgreSQL.
+            </p>
+          </header>
+          <div id="schemaList" class="schema-list">
+            <div class="empty-state">Loading database schema...</div>
+          </div>
+        </section>
+
+        <!-- VIEW 3: HISTORY -->
+        <section id="view-history" class="view">
+          <header class="page-header">
+            <h1 class="page-title">Session history</h1>
+            <p class="page-subtitle">
+              Recent questions from this browser session. Select any item to reopen its answer and table.
+            </p>
+          </header>
+          <div id="historyContainer">
+            <div class="empty-state">No questions asked yet in this session.</div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const FALLBACK_SCHEMA = [
+      {
+        name: "users",
+        columns: [
+          { name: "id", type: "integer" },
+          { name: "full_name", type: "character varying" },
+          { name: "email", type: "character varying" },
+          { name: "country", type: "character varying" },
+          { name: "city", type: "character varying" },
+          { name: "signup_date", type: "date" },
+          { name: "tier", type: "character varying" },
+          { name: "created_at", type: "timestamp with time zone" },
+        ],
+      },
+      {
+        name: "products",
+        columns: [
+          { name: "id", type: "integer" },
+          { name: "sku", type: "character varying" },
+          { name: "name", type: "character varying" },
+          { name: "category", type: "character varying" },
+          { name: "unit_price", type: "numeric" },
+          { name: "unit_cost", type: "numeric" },
+          { name: "stock_quantity", type: "integer" },
+          { name: "rating", type: "numeric" },
+          { name: "is_active", type: "boolean" },
+        ],
+      },
+      {
+        name: "orders",
+        columns: [
+          { name: "id", type: "integer" },
+          { name: "user_id", type: "integer" },
+          { name: "order_date", type: "timestamp with time zone" },
+          { name: "status", type: "character varying" },
+          { name: "payment_method", type: "character varying" },
+          { name: "discount_amount", type: "numeric" },
+          { name: "total_amount", type: "numeric" },
+        ],
+      },
+      {
+        name: "order_items",
+        columns: [
+          { name: "id", type: "integer" },
+          { name: "order_id", type: "integer" },
+          { name: "product_id", type: "integer" },
+          { name: "quantity", type: "integer" },
+          { name: "unit_price", type: "numeric" },
+        ],
+      },
+    ];
+
+    const TABLE_STARTERS = {
+      users: "How many users are registered in each country and tier?",
+      products: "Which active products have fewer than 15 units in stock?",
+      orders: "Show order count and total revenue grouped by order status.",
+      order_items: "What are the top 10 products by total units sold and revenue?",
+    };
+
+    const state = {
+      activeNav: "ask",
+      activeTab: "table",
+      schema: [],
+      history: [],
+      columns: [],
+      rows: [],
+      sortCol: null,
+      sortAsc: true,
+      sql: "",
+      chart: null,
+      chartMode: "bar",
+      chartMetric: null,
+      userPickedMode: false,
+    };
+
+    const el = {
+      navTableCount: document.getElementById("navTableCount"),
+      navHistoryCount: document.getElementById("navHistoryCount"),
+      dbStatusDot: document.getElementById("dbStatusDot"),
+      dbStatusText: document.getElementById("dbStatusText"),
+      modelStatusText: document.getElementById("modelStatusText"),
+      queryForm: document.getElementById("queryForm"),
+      questionInput: document.getElementById("questionInput"),
+      runBtn: document.getElementById("runBtn"),
+      resetBtn: document.getElementById("resetBtn"),
+      progressStrip: document.getElementById("progressStrip"),
+      progressMeta: document.getElementById("progressMeta"),
+      pSchema: document.getElementById("p-schema"),
+      pSql: document.getElementById("p-sql"),
+      pAst: document.getElementById("p-ast"),
+      pExec: document.getElementById("p-exec"),
+      blockedNotice: document.getElementById("blockedNotice"),
+      blockedReason: document.getElementById("blockedReason"),
+      blockedSql: document.getElementById("blockedSql"),
+      resultsSection: document.getElementById("resultsSection"),
+      answerProse: document.getElementById("answerProse"),
+      verifiedBadge: document.getElementById("verifiedBadge"),
+      metaRows: document.getElementById("metaRows"),
+      metaLatency: document.getElementById("metaLatency"),
+      metaRetries: document.getElementById("metaRetries"),
+      exportCsvBtn: document.getElementById("exportCsvBtn"),
+      tableEmpty: document.getElementById("tableEmpty"),
+      tableSurface: document.getElementById("tableSurface"),
+      tableHead: document.getElementById("tableHead"),
+      tableBody: document.getElementById("tableBody"),
+      sqlCode: document.getElementById("sqlCode"),
+      copySqlBtn: document.getElementById("copySqlBtn"),
+      chartEmpty: document.getElementById("chartEmpty"),
+      chartSurface: document.getElementById("chartSurface"),
+      chartMetricSelect: document.getElementById("chartMetricSelect"),
+      chartCanvas: document.getElementById("chartCanvas"),
+      schemaList: document.getElementById("schemaList"),
+      historyContainer: document.getElementById("historyContainer"),
+    };
+
+    function escapeHtml(v) {
+      return String(v)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function readableType(pgType) {
+      const t = String(pgType || "").toLowerCase();
+      if (t.includes("int")) return "Integer";
+      if (t.includes("numeric") || t.includes("decimal")) return "Numeric";
+      if (t.includes("timestamp")) return "Timestamp";
+      if (t === "date") return "Date";
+      if (t.includes("bool")) return "Boolean";
+      if (t.includes("char") || t === "text") return "Text";
+      return pgType;
+    }
+
+    function formatProseHtml(text) {
+      let safe = escapeHtml(text || "");
+      safe = safe.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+      safe = safe.replace(/`([^`]+)`/g, "<code>$1</code>");
+      return safe.replace(/\n/g, "<br />");
+    }
+
+    function switchNav(name) {
+      state.activeNav = name;
+      document.querySelectorAll(".nav-item").forEach((b) => {
+        b.classList.toggle("active", b.dataset.nav === name);
+      });
+      document.querySelectorAll(".view").forEach((v) => {
+        v.classList.toggle("active", v.id === `view-${name}`);
+      });
+    }
+
+    function switchTab(name) {
+      state.activeTab = name;
+      document.querySelectorAll(".tab-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.tab === name);
+      });
+      document.querySelectorAll(".tab-panel").forEach((p) => {
+        p.classList.toggle("active", p.id === `tab-${name}`);
+      });
+      if (name === "chart" && state.rows.length) renderChart();
+    }
+
+    async function refreshHealth() {
+      try {
+        const res = await fetch("/health");
+        const d = await res.json();
+        if (d.database_connected) {
+          el.dbStatusDot.className = "status-dot ok";
+          el.dbStatusText.textContent = "Read-only Postgres";
+        } else {
+          el.dbStatusDot.className = "status-dot err";
+          el.dbStatusText.textContent = "Database offline";
+        }
+        el.modelStatusText.textContent = d.llm_configured
+          ? d.llm_model
+          : "API key missing";
+      } catch {
+        el.dbStatusDot.className = "status-dot err";
+        el.dbStatusText.textContent = "Server unreachable";
+      }
+    }
+
+    async function loadSchema() {
+      try {
+        const res = await fetch("/api/schema");
+        const data = await res.json();
+        if (res.ok && Array.isArray(data.tables) && data.tables.length) {
+          state.schema = data.tables;
+          renderSchemaView();
+          return;
+        }
+      } catch {
+        // Fall through to deterministic fallback
+      }
+      if (!state.schema.length) state.schema = FALLBACK_SCHEMA;
+      renderSchemaView();
+    }
+
+    function renderSchemaView() {
+      el.navTableCount.textContent = String(state.schema.length);
+      el.schemaList.innerHTML = "";
+
+      state.schema.forEach((tbl) => {
+        const block = document.createElement("div");
+        block.className = "schema-table-block";
+
+        const head = document.createElement("div");
+        head.className = "schema-table-head";
+        head.innerHTML = `
+          <div>
+            <h2 class="schema-table-name">${escapeHtml(tbl.name)}</h2>
+            <div style="font-size: 14px; color: var(--text-secondary); margin-top: 2px;">
+              ${tbl.columns.length} columns
+            </div>
+          </div>
+          <button type="button" class="btn-secondary">Ask about ${escapeHtml(tbl.name)}</button>
+        `;
+        head.querySelector("button").addEventListener("click", () => {
+          el.questionInput.value =
+            TABLE_STARTERS[tbl.name] || `Summarize the data in ${tbl.name}.`;
+          switchNav("ask");
+          el.questionInput.focus();
+        });
+
+        block.appendChild(head);
+
+        tbl.columns.forEach((col) => {
+          const row = document.createElement("div");
+          row.className = "schema-col-row";
+          row.innerHTML = `
+            <span class="schema-col-name">${escapeHtml(col.name)}${col.is_fk ? ' <span style="color: var(--text-secondary); font-family: var(--font-sans);">· FK</span>' : ""}</span>
+            <span class="schema-col-type">${escapeHtml(readableType(col.type))}</span>
+          `;
+          block.appendChild(row);
+        });
+
+        el.schemaList.appendChild(block);
+      });
+    }
+
+    function setProgress(states, metaText = "") {
+      const map = [
+        [el.pSchema, states.schema || ""],
+        [el.pSql, states.sql || ""],
+        [el.pAst, states.ast || ""],
+        [el.pExec, states.exec || ""],
+      ];
+      map.forEach(([node, cls]) => {
+        node.className = `p-step ${cls}`.trim();
+      });
+      el.progressMeta.textContent = metaText;
+    }
+
+    function isNumeric(v) {
+      return typeof v === "number" && Number.isFinite(v);
+    }
+
+    function renderTable() {
+      const cols = state.columns;
+      const rows = [...state.rows];
+      if (!cols.length || !rows.length) {
+        el.tableSurface.style.display = "none";
+        el.tableEmpty.style.display = "block";
+        el.exportCsvBtn.disabled = true;
+        return;
+      }
+
+      el.tableEmpty.style.display = "none";
+      el.tableSurface.style.display = "block";
+      el.exportCsvBtn.disabled = false;
+
+      if (state.sortCol && cols.includes(state.sortCol)) {
+        const c = state.sortCol;
+        const dir = state.sortAsc ? 1 : -1;
+        rows.sort((a, b) => {
+          const av = a[c], bv = b[c];
+          if (av === bv) return 0;
+          if (av === null || av === undefined) return 1;
+          if (bv === null || bv === undefined) return -1;
+          if (typeof av === "number" && typeof bv === "number") return (av - bv) * dir;
+          return String(av).localeCompare(String(bv)) * dir;
+        });
+      }
+
+      const numCols = new Set(cols.filter((c) => rows.some((r) => isNumeric(r[c]))));
+
+      el.tableHead.innerHTML =
+        "<tr>" +
+        cols
+          .map((c) => {
+            const arrow = state.sortCol === c ? (state.sortAsc ? " ↑" : " ↓") : "";
+            return `<th data-col="${escapeHtml(c)}" class="${numCols.has(c) ? "num" : ""}">${escapeHtml(c)}${arrow}</th>`;
+          })
+          .join("") +
+        "</tr>";
+
+      el.tableHead.querySelectorAll("th").forEach((th) => {
+        th.addEventListener("click", () => {
+          const c = th.dataset.col;
+          if (state.sortCol === c) state.sortAsc = !state.sortAsc;
+          else {
+            state.sortCol = c;
+            state.sortAsc = true;
+          }
+          renderTable();
+        });
+      });
+
+      el.tableBody.innerHTML = rows
+        .map((r) => {
+          return (
+            "<tr>" +
+            cols
+              .map((c) => {
+                const v = r[c];
+                if (v === null || v === undefined) {
+                  return `<td class="${numCols.has(c) ? "num " : ""}null-val">null</td>`;
+                }
+                const display =
+                  typeof v === "number"
+                    ? v.toLocaleString(undefined, { maximumFractionDigits: 2 })
+                    : String(v);
+                return `<td class="${numCols.has(c) ? "num" : ""}">${escapeHtml(display)}</td>`;
+              })
+              .join("") +
+            "</tr>"
+          );
+        })
+        .join("");
+    }
+
+    function renderChart() {
+      const cols = state.columns;
+      const rows = state.rows;
+      const numCols = cols.filter((c) => rows.some((r) => isNumeric(r[c])));
+      const labelCols = cols.filter((c) => !numCols.includes(c));
+
+      if (!cols.length || rows.length < 2 || !numCols.length) {
+        if (state.chart) {
+          state.chart.destroy();
+          state.chart = null;
+        }
+        el.chartSurface.style.display = "none";
+        el.chartEmpty.style.display = "block";
+        return;
+      }
+
+      const labelCol = labelCols[0] || cols[0];
+      if (!state.chartMetric || !numCols.includes(state.chartMetric)) {
+        state.chartMetric = numCols[0];
+      }
+      if (!state.userPickedMode) {
+        state.chartMode = /date|month|year|week|day|time/i.test(labelCol) ? "line" : "bar";
+      }
+
+      el.chartMetricSelect.innerHTML = numCols
+        .map((c) => `<option value="${escapeHtml(c)}" ${c === state.chartMetric ? "selected" : ""}>${escapeHtml(c)}</option>`)
+        .join("");
+
+      document.querySelectorAll(".chart-mode-btn").forEach((b) => {
+        const active = b.dataset.mode === state.chartMode;
+        b.style.borderColor = active ? "var(--accent)" : "var(--border)";
+        b.style.color = active ? "var(--accent)" : "var(--text-primary)";
+      });
+
+      el.chartEmpty.style.display = "none";
+      el.chartSurface.style.display = "block";
+
+      if (state.chart) state.chart.destroy();
+
+      const labels = rows.map((r) => String(r[labelCol] ?? ""));
+      const values = rows.map((r) => Number(r[state.chartMetric] ?? 0));
+
+      state.chart = new Chart(el.chartCanvas.getContext("2d"), {
+        type: state.chartMode,
+        data: {
+          labels,
+          datasets: [
+            {
+              label: state.chartMetric,
+              data: values,
+              backgroundColor: state.chartMode === "line" ? "rgba(69, 104, 232, 0.10)" : "#4568E8",
+              borderColor: "#4568E8",
+              borderWidth: state.chartMode === "line" ? 2 : 0,
+              borderRadius: state.chartMode === "bar" ? 5 : 0,
+              fill: state.chartMode === "line",
+              tension: 0.25,
+              pointRadius: state.chartMode === "line" ? 3 : 0,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: "#202124",
+              titleFont: { family: "Inter", size: 13 },
+              bodyFont: { family: "JetBrains Mono", size: 13 },
+              cornerRadius: 6,
+              padding: 10,
+            },
+          },
+          scales: {
+            x: {
+              grid: { display: false },
+              ticks: { color: "#737780", font: { family: "Inter", size: 13 } },
+            },
+            y: {
+              beginAtZero: true,
+              grid: { color: "#EAEAE7" },
+              ticks: { color: "#737780", font: { family: "JetBrains Mono", size: 12 } },
+            },
+          },
+        },
+      });
+    }
+
+    function renderHistory() {
+      el.navHistoryCount.textContent = String(state.history.length);
+      if (!state.history.length) {
+        el.historyContainer.innerHTML =
+          '<div class="empty-state">No questions asked yet in this session.</div>';
+        return;
+      }
+
+      const list = document.createElement("div");
+      list.className = "history-list";
+
+      state.history.forEach((entry) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "history-item";
+        const statusLabel = entry.isBlocked
+          ? "Blocked"
+          : `${entry.data.rows_returned ?? 0} rows`;
+        btn.innerHTML = `
+          <span class="history-q">${escapeHtml(entry.question)}</span>
+          <span class="history-meta">${escapeHtml(statusLabel)} · ${entry.data.total_latency_ms ?? 0} ms</span>
+        `;
+        btn.addEventListener("click", () => {
+          el.questionInput.value = entry.question;
+          displayResult(entry.data, entry.rejectedSql, entry.guardrailReason, false);
+          switchNav("ask");
+        });
+        list.appendChild(btn);
+      });
+
+      el.historyContainer.innerHTML = "";
+      el.historyContainer.appendChild(list);
+    }
+
+    function exportCsv() {
+      if (!state.columns.length || !state.rows.length) return;
+      const esc = (v) => {
+        if (v === null || v === undefined) return "";
+        const s = String(v);
+        return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+      };
+      const csv = [
+        state.columns.map(esc).join(","),
+        ...state.rows.map((r) => state.columns.map((c) => esc(r[c])).join(",")),
+      ].join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `sql-analyst-${Date.now()}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function resetAskView(clearInput = true) {
+      if (clearInput) el.questionInput.value = "";
+      el.progressStrip.classList.remove("visible");
+      el.blockedNotice.classList.remove("visible");
+      el.blockedSql.style.display = "none";
+      el.resultsSection.classList.remove("visible");
+      state.columns = [];
+      state.rows = [];
+      state.sql = "";
+      state.sortCol = null;
+      state.sortAsc = true;
+      state.chartMetric = null;
+      state.userPickedMode = false;
+      el.exportCsvBtn.disabled = true;
+      switchTab("table");
+    }
+
+    function displayResult(data, rejectedSql, guardrailReason, saveToHistory = true, question = "") {
+      const retries = data.retries ?? 0;
+      const isMutationRefusal =
+        data.sql_used === null &&
+        /read-only|cannot|prohibited|refuse|drop|delete|alter|insert|update|not allowed/i.test(data.answer || "");
+      const isBlocked = Boolean(data.blocked || data.status === "guardrail_blocked" || isMutationRefusal);
+
+      el.progressStrip.classList.add("visible");
+      if (isBlocked) {
+        setProgress(
+          { schema: "done", sql: "done", ast: "blocked", exec: "" },
+          `${data.total_latency_ms ?? 0} ms · ${retries} retries`
+        );
+        el.blockedNotice.classList.add("visible");
+        el.blockedReason.textContent =
+          data.block_reason ||
+          guardrailReason ||
+          "Only single read-only SELECT queries are permitted in this sandbox.";
+        if (rejectedSql) {
+          el.blockedSql.textContent = rejectedSql;
+          el.blockedSql.style.display = "block";
+        }
+      } else {
+        setProgress(
+          { schema: "done", sql: "done", ast: "done", exec: data.status === "success" ? "done" : "blocked" },
+          `${data.total_latency_ms ?? 0} ms · ${retries} retries`
+        );
+        el.blockedNotice.classList.remove("visible");
+      }
+
+      el.resultsSection.classList.add("visible");
+      el.answerProse.innerHTML = formatProseHtml(data.answer || "");
+      el.verifiedBadge.style.display = data.sql_used && !isBlocked ? "inline-block" : "none";
+      el.metaRows.textContent = `${data.rows_returned ?? 0} ${data.rows_returned === 1 ? "row" : "rows"}`;
+      el.metaLatency.textContent = `${data.total_latency_ms ?? 0} ms`;
+      el.metaRetries.textContent = `${retries} ${retries === 1 ? "retry" : "retries"}`;
+
+      state.sql = data.sql_used || "";
+      el.sqlCode.textContent = state.sql || "-- No SQL executed for this request";
+      el.copySqlBtn.disabled = !state.sql;
+
+      state.columns = Array.isArray(data.columns) ? data.columns : [];
+      state.rows = Array.isArray(data.rows) ? data.rows : [];
+      state.sortCol = null;
+      state.sortAsc = true;
+      state.chartMetric = null;
+      state.userPickedMode = false;
+
+      renderTable();
+      renderChart();
+
+      if (saveToHistory && question) {
+        state.history.unshift({
+          question,
+          data,
+          isBlocked,
+          rejectedSql,
+          guardrailReason,
+        });
+        renderHistory();
+      }
+    }
+
+    async function runAnalysis(question) {
+      resetAskView(false);
+      el.runBtn.disabled = true;
+      el.runBtn.textContent = "Running...";
+      el.progressStrip.classList.add("visible");
+      setProgress({ schema: "active" }, "Connecting...");
+
+      let rejectedSql = "";
+      let guardrailReason = "";
+
+      try {
+        const res = await fetch("/api/analyze", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question }),
+        });
+
+        if (!res.ok || !res.body) {
+          throw new Error(`Request failed (${res.status}): ${await res.text()}`);
+        }
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+
+          const frames = buffer.split("\n\n");
+          buffer = frames.pop() || "";
+
+          for (const frame of frames) {
+            if (!frame.trim()) continue;
+            let evType = "message";
+            const dataLines = [];
+            for (const line of frame.split("\n")) {
+              if (line.startsWith("event:")) evType = line.slice(6).trim();
+              else if (line.startsWith("data:")) dataLines.push(line.slice(5).trim());
+            }
+            if (!dataLines.length) continue;
+
+            const payload = JSON.parse(dataLines.join("\n"));
+
+            if (evType === "tool_call") {
+              if (payload.tool === "list_tables" || payload.tool === "get_table_schema") {
+                setProgress({ schema: "active" }, `Inspecting ${payload.arguments?.table_name || "tables"}`);
+              } else if (payload.tool === "run_read_only_query") {
+                setProgress({ schema: "done", sql: "done", ast: "active" }, "Checking AST rules");
+              }
+            } else if (evType === "sql_validated") {
+              setProgress({ schema: "done", sql: "done", ast: "done", exec: "active" }, "Executing query");
+            } else if (evType === "retry") {
+              if (payload.source === "guardrail") {
+                rejectedSql = payload.sql || "";
+                guardrailReason = payload.error || "";
+                setProgress(
+                  { schema: "done", sql: "done", ast: "blocked" },
+                  `Retry ${payload.attempt}/${payload.max_retries}`
+                );
+              } else {
+                setProgress(
+                  { schema: "done", sql: "done", ast: "done", exec: "blocked" },
+                  `Retry ${payload.attempt}/${payload.max_retries}`
+                );
+              }
+            } else if (evType === "final") {
+              displayResult(payload, rejectedSql, guardrailReason, true, question);
+            } else if (evType === "error") {
+              throw new Error(payload.error || "Unknown error");
+            }
+          }
+        }
+      } catch (err) {
+        el.blockedNotice.classList.add("visible");
+        el.blockedReason.textContent = err.message;
+        setProgress({ exec: "blocked" }, "Failed");
+      } finally {
+        el.runBtn.disabled = false;
+        el.runBtn.textContent = "Run analysis";
+      }
+    }
+
+    // Event Bindings
+    document.querySelectorAll(".nav-item").forEach((btn) => {
+      btn.addEventListener("click", () => switchNav(btn.dataset.nav));
+    });
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    el.questionInput.addEventListener("keydown", (e) => {
+      if ((e.metaKey || e.ctrlKey || !e.shiftKey) && e.key === "Enter") {
+        e.preventDefault();
+        const q = el.questionInput.value.trim();
+        if (q && !el.runBtn.disabled) runAnalysis(q);
+      }
+    });
+
+    el.queryForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const q = el.questionInput.value.trim();
+      if (q && !el.runBtn.disabled) runAnalysis(q);
+    });
+
+    document.querySelectorAll(".starter-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const q = btn.dataset.q;
+        el.questionInput.value = q;
+        runAnalysis(q);
+      });
+    });
+
+    el.resetBtn.addEventListener("click", () => resetAskView(true));
+    el.exportCsvBtn.addEventListener("click", exportCsv);
+
+    el.copySqlBtn.addEventListener("click", async () => {
+      if (!state.sql) return;
+      try {
+        await navigator.clipboard.writeText(state.sql);
+        el.copySqlBtn.textContent = "Copied";
+        setTimeout(() => { el.copySqlBtn.textContent = "Copy SQL"; }, 1200);
+      } catch {
+        el.copySqlBtn.textContent = "Copy failed";
+      }
+    });
+
+    el.chartMetricSelect.addEventListener("change", () => {
+      state.chartMetric = el.chartMetricSelect.value;
+      renderChart();
+    });
+
+    document.querySelectorAll(".chart-mode-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.chartMode = btn.dataset.mode;
+        state.userPickedMode = true;
+        renderChart();
+      });
+    });
+
+    refreshHealth();
+    loadSchema();
+  </script>
+</body>
+</html>
