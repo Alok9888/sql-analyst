@@ -42,8 +42,8 @@ def seed_remote_database() -> None:
     if seed_marker not in full_sql or role_marker not in full_sql:
         raise RuntimeError("db/init.sql missing expected section markers.")
 
-    schema_sql = full_sql.split(seed_marker, 1)[0]
-    seed_sql = full_sql.split(seed_marker, 1)[1].split(role_marker, 1)[0]
+    schema_sql, rest = full_sql.split(seed_marker, 1)
+    seed_sql = "--" + rest.split(role_marker, 1)[0]
 
     with psycopg2.connect(db_url, connect_timeout=15) as conn:
         with conn.cursor() as cur:
