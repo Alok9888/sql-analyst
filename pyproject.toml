@@ -1,3 +1,18 @@
+[project]
+name = "sql-analyst"
+version = "1.0.0"
+description = "Sandboxed SQL & Data Analyst Agent — FastAPI, PostgreSQL, sqlglot AST guardrails, SSE streaming"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi==0.115.6",
+    "uvicorn[standard]==0.34.0",
+    "psycopg2-binary==2.9.10",
+    "sqlglot==26.3.4",
+    "pydantic==2.10.4",
+    "openai==1.59.6",
+    "python-dotenv==1.0.1",
+]
+
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
